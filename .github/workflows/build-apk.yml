@@ -1,0 +1,99 @@
+name: Build Android APK and Windows Desktop App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbo-pursuit-3d-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  build-windows-desktop:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Electron & Electron Builder
+        run: npm install --no-save electron electron-builder
+
+      - name: Create Electron main entry if missing
+        shell: pwsh
+        run: |
+          if (!(Test-Path "electron-main.js")) {
+            @'
+            const { app, BrowserWindow } = require('electron');
+            const path = require('path');
+
+            function createWindow() {
+              const win = new BrowserWindow({
+                width: 1280,
+                height: 720,
+                webPreferences: {
+                  contextIsolation: true
+                }
+              });
+              win.loadFile(path.join(__dirname, 'www', 'index.html'));
+            }
+
+            app.whenReady().then(createWindow);
+            app.on('window-all-closed', () => {
+              if (process.platform !== 'darwin') app.quit();
+            });
+            '@ | Out-File -FilePath "electron-main.js" -Encoding utf8
+          }
+
+      - name: Build Windows App
+        shell: pwsh
+        run: |
+          npx electron-builder --win portable --x64 --config.appId="com.nipuna.turbopursuit3d" --config.productName="TURBO PURSUIT 3D" --config.directories.output="dist-desktop" --config.extraMetadata.main="electron-main.js"
+
+      - name: Upload Windows Desktop Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbo-pursuit-3d-windows-desktop
+          path: dist-desktop/*.exe
