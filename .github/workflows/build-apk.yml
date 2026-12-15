@@ -67,10 +67,6 @@ jobs:
       - name: Install Electron & Electron Builder
         run: npm install --no-save electron electron-builder
 
-      - name: Create Electron main entry if missing
-        run: |
-          node -e "const fs = require('fs'); if (!fs.existsSync('electron-main.js')) { fs.writeFileSync('electron-main.js', \"const { app, BrowserWindow } = require('electron');\nconst path = require('path');\nfunction createWindow() {\n  const win = new BrowserWindow({ width: 1280, height: 720, webPreferences: { contextIsolation: true } });\n  win.loadFile(path.join(__dirname, 'www', 'index.html'));\n}\napp.whenReady().then(createWindow);\napp.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });\n\"); }"
-
       - name: Build Windows App
         shell: pwsh
         run: |
