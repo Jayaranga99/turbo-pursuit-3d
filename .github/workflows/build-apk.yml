@@ -70,7 +70,7 @@ jobs:
       - name: Build Windows App
         shell: pwsh
         run: |
-          npx electron-builder --win portable --x64 --config.appId="com.nipuna.turbopursuit3d" --config.productName="TURBO PURSUIT 3D" --config.directories.output="dist-desktop" --config.extraMetadata.main="electron-main.js"
+          npx electron-builder --win portable --x64 --config.appId="com.nipuna.turbopursuit3d" --config.productName="TURBO PURSUIT 3D" --config.directories.output="dist-desktop" --config.extraMetadata.main="electron-main.js" --config.files="electron-main.js" --config.files="www/**/*"
 
       - name: Upload Windows Desktop Build
         uses: actions/upload-artifact@v4
